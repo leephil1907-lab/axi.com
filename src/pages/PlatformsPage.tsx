@@ -1,118 +1,226 @@
-import { motion } from "framer-motion";
-import { Monitor, Smartphone, TrendingUp, Shield, Zap, BarChart3, Laptop } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, Check, Laptop, ShieldCheck, Smartphone, Tablet } from "lucide-react";
+import { PageHero } from "@/components/PageHero";
+import { TabBar } from "@/components/TabBar";
+import { Shot } from "@/components/Shot";
+import { useDialogs } from "@/components/AccountDialogs";
+import { CtaBand, Section, SectionHead } from "@/components/Section";
+import { Reveal } from "@/components/motion";
+import { PLATFORMS } from "@/lib/content";
+import { usePageMeta } from "@/lib/usePageMeta";
+import { cn } from "@/lib/cn";
 
-const platforms = [
-  {
-    name: "MetaTrader 4",
-    tagline: "The world's most popular trading platform",
-    desc: "MT4 is the industry-standard platform for forex and CFD trading. With advanced charting, automated trading capabilities, and a massive library of indicators and EAs, MT4 gives you everything you need to trade with confidence.",
-    features: ["Advanced charting with 30+ indicators", "Automated trading with Expert Advisors", "One-click trading execution", "Customisable interface and charts", "Available on desktop, web and mobile"],
-    icon: Monitor,
-    color: "#D31C2B",
-  },
-  {
-    name: "MetaTrader 5",
-    tagline: "Next-generation multi-asset trading",
-    desc: "MT5 takes your trading to the next level with more timeframes, additional order types, an economic calendar, and improved strategy testing. Trade a wider range of markets with greater precision.",
-    features: ["38 technical indicators and 44 analytical objects", "21 timeframes for detailed analysis", "Economic calendar integrated", "Depth of Market (DOM) display", "Multi-threaded strategy tester"],
-    icon: BarChart3,
-    color: "#3EBDB0",
-  },
-  {
-    name: "Axi Mobile App",
-    tagline: "Trade anywhere, anytime",
-    desc: "Stay connected to the markets with our powerful mobile trading app. Monitor positions, execute trades, and manage your account from anywhere in the world.",
-    features: ["Real-time price alerts and notifications", "Full account management", "Deposit and withdraw on the go", "Advanced charting tools", "Secure biometric login"],
-    icon: Smartphone,
-    color: "#F5C842",
-  },
-];
+const TABS = ["AXI", "MT4", "MT5"] as const;
+type Tab = (typeof TABS)[number];
 
-const tools = [
-  { icon: Zap, title: "Lightning-fast execution", desc: "Sub-millisecond execution speeds ensure you get the price you see" },
-  { icon: Shield, title: "Secure and regulated", desc: "Your funds are held in segregated accounts with tier-1 banks" },
-  { icon: TrendingUp, title: "Advanced trading tools", desc: "Autochartist, PsyQuation, and more premium tools included" },
-  { icon: Laptop, title: "VPS hosting", desc: "Free VPS hosting for eligible clients to run EAs 24/7" },
+const TITLES: Record<Tab, string> = {
+  AXI: "Axi Trading Platform",
+  MT4: "MetaTrader 4",
+  MT5: "MetaTrader 5",
+};
+
+const COMPARE = [
+  { feature: "Markets", axi: "650+ in one app", mt4: "FX & CFDs", mt5: "Multi-asset" },
+  { feature: "Charts", axi: "TradingView", mt4: "Built-in", mt5: "Built-in" },
+  { feature: "Expert Advisors", axi: "Not supported", mt4: "Supported", mt5: "Supported" },
+  { feature: "Indicators", axi: "Curated set", mt4: "Custom", mt5: "Custom" },
+  { feature: "Desktop app", axi: "Web & mobile", mt4: "Yes", mt5: "Yes" },
+  { feature: "Axi Select", axi: "Account management", mt4: "Eligible", mt5: "Eligible" },
 ];
 
 export default function PlatformsPage() {
-  return (
-    <div>
-      <section className="py-20" style={{ backgroundColor: "#D31C2B" }}>
-        <div className="container-axi text-center">
-          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-3xl md:text-5xl font-bold text-white">
-            Trading Platforms
-          </motion.h1>
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }} className="mt-4 text-lg text-white/80 max-w-[600px] mx-auto">
-            Industry-leading platforms with powerful tools, lightning-fast execution, and complete control
-          </motion.p>
-        </div>
-      </section>
+  usePageMeta({
+    title: "Trading Platforms — Axi App, MT4 & MT5",
+    description:
+      "Compare the Axi Trading Platform, MetaTrader 4 and MetaTrader 5. Trade desktop, web and mobile with charts, analysis and risk tools.",
+    path: "/platforms",
+  });
+  const [tab, setTab] = useState<Tab>("AXI");
+  const { openAccount } = useDialogs();
 
-      <section className="py-16" style={{ backgroundColor: "#fff" }}>
-        <div className="container-axi">
-          {platforms.map((platform, idx) => (
-            <motion.div
-              key={platform.name}
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: idx * 0.15 }}
-              className="flex flex-col md:flex-row gap-10 mb-16 last:mb-0 items-center"
-            >
-              <div className="w-full md:w-1/2">
-                <div className="w-14 h-14 rounded-lg flex items-center justify-center mb-4" style={{ backgroundColor: platform.color }}>
-                  <platform.icon size={28} className="text-white" />
+  return (
+    <>
+      <PageHero
+        eyebrow="Platforms"
+        title={
+          <>
+            Choose your
+            <br />
+            gateway to markets.
+          </>
+        }
+        subtitle="The Axi Trading Platform, MetaTrader 4 and MetaTrader 5 — desktop, web and mobile, with the tools to analyse, execute and manage risk."
+        visual={
+          <Shot
+            src="/img/app-portfolio.webp"
+            alt="Axi Trading Platform mobile app showing account equity and watchlist"
+            ratio="aspect-[4/5]"
+            focus="50% 50%"
+            fit="contain"
+            badge="Desktop · Web · Mobile"
+            className="mx-auto max-w-[420px] lg:mr-0"
+          />
+        }
+      >
+        <button onClick={() => openAccount()} className="btn-primary">
+          Open Account
+        </button>
+        <a href="#compare" className="btn-ghost">
+          Compare platforms <ArrowRight size={14} />
+        </a>
+      </PageHero>
+
+      <Section>
+        <TabBar tabs={TABS} active={tab} onChange={setTab} className="mx-auto max-w-lg" label="Platforms" />
+
+        <div className="mt-8 grid gap-4 md:grid-cols-3">
+          {PLATFORMS.map((platform) => {
+            const active = platform.id === tab;
+            return (
+              <Reveal
+                key={platform.id}
+                className={cn(
+                  "flex flex-col rounded-2xl border bg-white p-6 shadow-card transition-all",
+                  active ? "border-ink/25 ring-1 ring-ink/10" : "border-line hover:border-ink/15",
+                )}
+              >
+                <div className="flex items-start justify-between">
+                  <span
+                    className={cn(
+                      "grid h-11 min-w-11 place-items-center rounded-xl px-2 font-display text-[11px] font-extrabold tracking-tight text-white",
+                      platform.id === "AXI" && "bg-gradient-to-br from-accent to-accent-dark",
+                      platform.id === "MT4" && "bg-gradient-to-br from-ink3 to-ink2",
+                      platform.id === "MT5" && "bg-gradient-to-br from-muted to-ink3",
+                    )}
+                  >
+                    {platform.id}
+                  </span>
+                  <span className="rounded-full bg-surface px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.1em] text-muted">
+                    {platform.meta}
+                  </span>
                 </div>
-                <h2 className="text-2xl md:text-3xl font-bold" style={{ color: "#1A1A1A" }}>{platform.name}</h2>
-                <p className="mt-1 text-sm font-semibold uppercase tracking-wider" style={{ color: platform.color }}>{platform.tagline}</p>
-                <p className="mt-4 text-base leading-relaxed" style={{ color: "#6B6560" }}>{platform.desc}</p>
-                <ul className="mt-4 flex flex-col gap-2">
-                  {platform.features.map((f) => (
-                    <li key={f} className="flex items-center gap-2 text-sm" style={{ color: "#1A1A1A" }}>
-                      <span style={{ color: "#22A958" }}>+</span> {f}
+                <h2 className="mt-5 font-display text-[17.5px] font-bold tracking-[-0.02em]">
+                  {platform.name}
+                </h2>
+                <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">{platform.blurb}</p>
+                <ul className="mt-4 flex-1 space-y-2">
+                  {platform.points.map((point) => (
+                    <li key={point} className="flex items-start gap-2 text-[11.5px] text-ink/70">
+                      <Check size={13} className="mt-0.5 shrink-0 text-up" /> {point}
                     </li>
                   ))}
                 </ul>
-                <button className="btn-yellow mt-6">DOWNLOAD {platform.name.split(" ")[1]?.toUpperCase() || "NOW"}</button>
-              </div>
-              <div className="w-full md:w-1/2 flex justify-center">
-                <img
-                  src={idx === 0 ? "/platform-illustration.png" : idx === 1 ? "/hero-trader.jpg" : "/education-illustration.png"}
-                  alt={platform.name}
-                  className="max-w-full rounded-lg shadow-lg"
-                  style={{ maxHeight: "320px", objectFit: "cover" }}
-                />
-              </div>
-            </motion.div>
-          ))}
+                <button
+                  onClick={() => setTab(platform.id as Tab)}
+                  className={cn(
+                    "mt-5 inline-flex items-center gap-1.5 text-[11.5px] font-semibold",
+                    active ? "text-ink" : "text-ink/55 hover:text-ink",
+                  )}
+                >
+                  {active ? "Selected" : "Select platform"} <ArrowRight size={12} />
+                </button>
+              </Reveal>
+            );
+          })}
         </div>
-      </section>
 
-      <section className="py-16" style={{ backgroundColor: "#EDE8E0" }}>
-        <div className="container-axi">
-          <h2 className="text-2xl md:text-3xl font-bold text-center mb-10" style={{ color: "#1A1A1A" }}>
-            Why trade with Axi platforms?
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {tools.map((tool, idx) => (
-              <motion.div
-                key={tool.title}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.1 }}
-                className="p-6 rounded-lg text-center"
-                style={{ backgroundColor: "#fff", border: "1px solid #D9D3CB" }}
+        <p className="mt-4 text-[10.5px] leading-relaxed text-muted">
+          MT4/MT5 and the Axi Trading Platform require separate registrations. Positions and history are
+          not shared between them.
+        </p>
+      </Section>
+
+      <Section tone="mist" id="compare">
+        <SectionHead
+          eyebrow="Comparison"
+          title={`${TITLES[tab]} at a glance`}
+          subtitle="A side-by-side view of what each platform offers. Features and availability can change; confirm current details in the platform documentation."
+        />
+        <div className="mt-8 overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+          <div className="grid grid-cols-[1.2fr_1fr_1fr_1fr] gap-2 border-b border-line bg-surface/80 px-4 py-3 text-[9.5px] font-bold uppercase tracking-[0.1em] text-muted sm:gap-4 sm:px-5 sm:text-[10px]">
+            <span>Feature</span>
+            <span>Axi app</span>
+            <span>MT4</span>
+            <span>MT5</span>
+          </div>
+          <ul className="divide-y divide-line2">
+            {COMPARE.map((row) => (
+              <li
+                key={row.feature}
+                className="grid grid-cols-[1.2fr_1fr_1fr_1fr] items-center gap-2 px-4 py-3 text-[11px] sm:gap-4 sm:px-5 sm:text-[12px]"
               >
-                <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4" style={{ backgroundColor: "#D31C2B" }}>
-                  <tool.icon size={22} className="text-white" />
-                </div>
-                <h3 className="text-base font-bold" style={{ color: "#1A1A1A" }}>{tool.title}</h3>
-                <p className="mt-2 text-sm" style={{ color: "#6B6560" }}>{tool.desc}</p>
-              </motion.div>
+                <span className="font-semibold">{row.feature}</span>
+                <span className="text-muted">{row.axi}</span>
+                <span className="text-muted">{row.mt4}</span>
+                <span className="text-muted">{row.mt5}</span>
+              </li>
             ))}
+          </ul>
+        </div>
+      </Section>
+
+      <Section>
+        <SectionHead
+          eyebrow="Every device"
+          title="Trade wherever the market takes you"
+          subtitle="Your account, watchlists and open positions stay in sync across desktop, tablet and mobile."
+        />
+        <div className="mt-8 grid items-center gap-8 rounded-3xl border border-line bg-gradient-to-b from-surface to-white p-6 sm:p-8 lg:grid-cols-[0.75fr_1.25fr] lg:p-10">
+          <div className="mx-auto w-full max-w-[320px]">
+            <Shot
+              src="/img/app-portfolio.webp"
+              alt="Axi Trading Platform app showing equity, watchlist and open positions"
+              ratio="aspect-[4/5]"
+              focus="50% 30%"
+              badge="Axi app"
+            />
+          </div>
+          <div>
+            <div className="flex flex-wrap gap-5 text-[12px] text-ink/60">
+              <span className="flex items-center gap-2">
+                <Laptop size={15} className="text-ink" /> Desktop
+              </span>
+              <span className="flex items-center gap-2">
+                <Tablet size={15} className="text-ink" /> Tablet
+              </span>
+              <span className="flex items-center gap-2">
+                <Smartphone size={15} className="text-ink" /> Mobile
+              </span>
+              <span className="flex items-center gap-2">
+                <ShieldCheck size={15} className="text-ink" /> Secure login
+              </span>
+            </div>
+            <h3 className="mt-5 font-display text-[22px] font-bold tracking-[-0.02em]">
+              One account, every screen
+            </h3>
+            <p className="mt-2 max-w-lg text-[13px] leading-relaxed text-muted">
+              Watchlists, layouts and open positions stay in sync between the desktop, web and mobile
+              versions of the Axi Trading Platform, so you can analyse at your desk and manage a
+              position from your phone.
+            </p>
+            <Link
+              to="/account"
+              className="mt-5 inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink hover:text-accent-dark"
+            >
+              Log in to your account <ArrowRight size={13} />
+            </Link>
           </div>
         </div>
-      </section>
-    </div>
+      </Section>
+
+      <CtaBand
+        eyebrow="Get started"
+        title="Open an account and pick your platform"
+        body="Choose the Axi Trading Platform for multi-asset access in one app, or trade the global standard with MT4 and MT5."
+      >
+        <button onClick={() => openAccount()} className="btn-light">
+          Open Account
+        </button>
+        <Link to="/axi-select" className="btn-ghost-dark">
+          Axi Select
+        </Link>
+      </CtaBand>
+    </>
   );
 }

@@ -1,160 +1,252 @@
-import { useState, useEffect, useCallback } from "react";
-import { motion } from "framer-motion";
-import { Search, TrendingUp, BarChart3, DollarSign, Coins, Factory, Globe } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, RefreshCw, Search, X } from "lucide-react";
+import { PageHero } from "@/components/PageHero";
+import { TabBar } from "@/components/TabBar";
+import { CategoryIcon } from "@/components/Instruments";
+import { MarketTable } from "@/components/MarketTable";
+import { Shot } from "@/components/Shot";
+import { useDialogs } from "@/components/AccountDialogs";
+import { Bullets, CtaBand, Section, SectionHead, StatStrip } from "@/components/Section";
+import { Reveal } from "@/components/motion";
+import { MARKET_CARDS } from "@/lib/content";
+import { CATEGORIES, useMarket } from "@/lib/market";
+import { usePageMeta } from "@/lib/usePageMeta";
 
-const categories = [
-  { name: "Forex", icon: DollarSign, desc: "Trade 80+ currency pairs with ultra-tight spreads from 0.0 pips" },
-  { name: "Shares CFDs", icon: BarChart3, desc: "Access global share CFDs with zero commission" },
-  { name: "Indices", icon: TrendingUp, desc: "Trade major global indices with low margins" },
-  { name: "Commodities", icon: Factory, desc: "Trade oil, gas and agricultural products" },
-  { name: "Metals", icon: Coins, desc: "Gold, silver and precious metals trading" },
-  { name: "Crypto", icon: Globe, desc: "Trade Bitcoin, Ethereum and more CFDs" },
-];
-
-type Instrument = { name: string; bid: number; ask: number; spread: string; category: string };
-
-const allInstruments: Instrument[] = [
-  { name: "EURUSD", bid: 1.14237, ask: 1.14243, spread: "0.6", category: "Forex" },
-  { name: "GBPUSD", bid: 1.33928, ask: 1.33936, spread: "0.8", category: "Forex" },
-  { name: "USDJPY", bid: 162.483, ask: 162.49, spread: "0.7", category: "Forex" },
-  { name: "AUDUSD", bid: 0.65432, ask: 0.65445, spread: "0.8", category: "Forex" },
-  { name: "USDCAD", bid: 1.4165, ask: 1.41658, spread: "0.8", category: "Forex" },
-  { name: "XAUUSD", bid: 4074.8, ask: 4074.96, spread: "16", category: "Metals" },
-  { name: "XAGUSD", bid: 27.845, ask: 27.885, spread: "0.025", category: "Metals" },
-  { name: "US30", bid: 52380.35, ask: 52381.55, spread: "120", category: "Indices" },
-  { name: "NAS100", bid: 29514, ask: 29516.5, spread: "250", category: "Indices" },
-  { name: "US500", bid: 5268.25, ask: 5269.75, spread: "0.5", category: "Indices" },
-  { name: "BTCUSD", bid: 62175.99, ask: 62187.99, spread: "1200", category: "Crypto" },
-  { name: "ETHUSD", bid: 1738.79, ask: 1740.04, spread: "125", category: "Crypto" },
-  { name: "WTI", bid: 78.45, ask: 78.52, spread: "0.04", category: "Commodities" },
-  { name: "BRENT", bid: 82.65, ask: 82.72, spread: "0.04", category: "Commodities" },
-];
+const FILTERS = ["All Markets", ...CATEGORIES] as const;
+type Filter = (typeof FILTERS)[number];
 
 export default function MarketsPage() {
-  const [prices, setPrices] = useState(allInstruments);
-  const [search, setSearch] = useState("");
-  const [activeCategory, setActiveCategory] = useState("All");
-
-  const simulatePrices = useCallback(() => {
-    setPrices((prev) => prev.map((inst) => {
-      const vol = inst.bid > 1000 ? 0.5 : inst.bid > 1 ? 0.0001 : 0.001;
-      const change = (Math.random() - 0.5) * vol;
-      return { ...inst, bid: Math.max(0.0001, inst.bid + change), ask: Math.max(0.0001, inst.ask + change) };
-    }));
-  }, []);
-
-  useEffect(() => {
-    const interval = setInterval(simulatePrices, 2000);
-    return () => clearInterval(interval);
-  }, [simulatePrices]);
-
-  const filtered = prices.filter((inst) => {
-    const matchesSearch = inst.name.toLowerCase().includes(search.toLowerCase());
-    const matchesCategory = activeCategory === "All" || inst.category === activeCategory;
-    return matchesSearch && matchesCategory;
+  usePageMeta({
+    title: "Markets — Forex, Indices, Commodities, Shares & Crypto",
+    description:
+      "Browse Axi markets by asset class. Search instruments, compare live quotes and find the market that fits your strategy.",
+    path: "/markets",
   });
+  const [filter, setFilter] = useState<Filter>("All Markets");
+  const [query, setQuery] = useState("");
+  const { openAccount } = useDialogs();
+  const { list, feeds, refresh, updatedAt } = useMarket();
 
-  const format = (v: number, n: string) => {
-    if (n.includes("BTC") || n.includes("ETH")) return v.toFixed(2);
-    if (v >= 10000) return v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    if (v >= 1000) return v.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    if (v >= 100) return v.toFixed(1);
-    if (v >= 1) return v.toFixed(5);
-    return v.toFixed(4);
-  };
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return list.filter((quote) => {
+      const categoryMatch = filter === "All Markets" || quote.category === filter;
+      const textMatch =
+        !q || quote.symbol.toLowerCase().includes(q) || quote.name.toLowerCase().includes(q);
+      return categoryMatch && textMatch;
+    });
+  }, [filter, list, query]);
+
+  const cards = useMemo(() => {
+    if (filter === "All Markets") return MARKET_CARDS;
+    return MARKET_CARDS.filter((card) => card.category === filter || card.name === filter);
+  }, [filter]);
+
+  const liveCount = rows.filter((quote) => quote.price !== null).length;
+  const equitiesConnected = feeds.equities === "live";
 
   return (
-    <div>
-      <section className="py-20" style={{ backgroundColor: "#D31C2B" }}>
-        <div className="container-axi text-center">
-          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-3xl md:text-5xl font-bold text-white">
-            Markets to Trade
-          </motion.h1>
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }} className="mt-4 text-lg text-white/80 max-w-[600px] mx-auto">
-            Access 1,000+ financial instruments across forex, shares, indices, commodities, metals and crypto CFDs
-          </motion.p>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="mt-8 flex flex-wrap justify-center gap-4">
-            <button className="btn-yellow">START TRADING</button>
-            <button className="px-7 py-3 rounded border-2 border-white text-white text-[11px] font-semibold uppercase tracking-[1.5px] hover:bg-white hover:text-[#D31C2B] transition-all">
-              TRY A FREE DEMO
-            </button>
-          </motion.div>
-        </div>
-      </section>
+    <>
+      <PageHero
+        eyebrow="Markets"
+        title={
+          <>
+            Every market.
+            <br />
+            One account.
+          </>
+        }
+        subtitle="Search and filter forex, indices, commodities, shares and crypto. Quotes come from public feeds and appear only when a real price is available."
+        visual={
+          <Shot
+            src="/img/shares-tiles.webp"
+            alt="Metal tiles engraved with the logos of global companies"
+            ratio="aspect-[4/3]"
+            focus="50% 50%"
+            badge="650+ markets"
+          />
+        }
+      >
+        <button onClick={() => openAccount()} className="btn-primary">
+          Open Account
+        </button>
+        <a href="#market-list" className="btn-ghost">
+          Browse markets
+          <ArrowRight size={14} />
+        </a>
+      </PageHero>
 
-      <section className="py-16" style={{ backgroundColor: "#fff" }}>
-        <div className="container-axi">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-16">
-            {categories.map((cat, idx) => (
-              <motion.div
-                key={cat.name}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.1 }}
-                className="p-6 rounded-lg border cursor-pointer transition-all hover:shadow-md"
-                style={{ borderColor: "#D9D3CB", backgroundColor: "#fff" }}
-                onClick={() => setActiveCategory(cat.name)}
-              >
-                <cat.icon size={32} style={{ color: "#D31C2B" }} />
-                <h3 className="mt-4 text-lg font-bold" style={{ color: "#1A1A1A" }}>{cat.name}</h3>
-                <p className="mt-2 text-sm" style={{ color: "#6B6560" }}>{cat.desc}</p>
-              </motion.div>
-            ))}
+      <section id="market-list" className="bg-white py-12 lg:py-16">
+        <div className="container-x">
+          <StatStrip
+            items={[
+              { value: "650+", label: "Markets in the Axi app" },
+              { value: "5", label: "Asset classes" },
+              { value: "24/5", label: "FX trading" },
+              { value: "24/7", label: "Crypto markets" },
+            ]}
+          />
+
+          <div className="mt-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <TabBar
+              tabs={FILTERS}
+              active={filter}
+              onChange={(next) => {
+                setFilter(next);
+                setQuery("");
+              }}
+              label="Asset class"
+            />
+            <div className="relative w-full lg:max-w-[300px]">
+              <Search
+                size={15}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
+              />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search symbol or name"
+                aria-label="Search instruments"
+                className="field-input pl-9 pr-9"
+              />
+              {query && (
+                <button
+                  onClick={() => setQuery("")}
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-            <div className="flex flex-wrap gap-2">
-              {["All", ...categories.map((c) => c.name)].map((cat) => (
+          <div className="mt-6 mb-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[11.5px] text-muted">
+              Showing <span className="font-semibold text-ink">{rows.length}</span> instruments
+              {liveCount > 0 ? ` · ${liveCount} with a live quote` : " · no live quotes yet"}
+            </p>
+            <div className="flex items-center gap-4">
+              {updatedAt && (
+                <span className="num text-[10.5px] text-muted">
+                  Updated {new Date(updatedAt).toLocaleTimeString("en-US", { hour12: false })}
+                </span>
+              )}
+              <button
+                onClick={refresh}
+                className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-ink/50 hover:text-ink"
+              >
+                <RefreshCw size={12} /> Refresh
+              </button>
+            </div>
+          </div>
+
+          <MarketTable
+            items={rows}
+            emptyHint={
+              query
+                ? `No instrument matches “${query}” in this category.`
+                : "No instrument is available in this selection yet. Prices are never simulated."
+            }
+          />
+
+          <p className="mt-3 text-[10.5px] leading-relaxed text-muted">
+            Forex, metals and crypto stream from public reference feeds; index and share prices
+            require a configured market-data provider. CFD prices are set by the broker, may differ
+            from the underlying exchange and are not an offer to trade.
+            {!equitiesConnected && " Index and share quotes are currently unavailable."}
+          </p>
+
+          <div className="mt-12">
+            <SectionHead
+              title="Browse by asset class"
+              subtitle="Each asset class has its own trading conditions, sessions and risk profile."
+            />
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {cards.map((card) => (
                 <button
-                  key={cat}
-                  onClick={() => setActiveCategory(cat)}
-                  className="px-4 py-2 text-xs uppercase font-semibold rounded transition-colors"
-                  style={{
-                    backgroundColor: activeCategory === cat ? "#D31C2B" : "#F5F2ED",
-                    color: activeCategory === cat ? "#fff" : "#6B6560",
-                  }}
+                  key={card.name}
+                  onClick={() => setFilter(card.name === filter ? "All Markets" : (card.name as Filter))}
+                  className="group flex flex-col rounded-2xl border border-line bg-white p-5 text-left shadow-card transition-all hover:-translate-y-0.5 hover:border-ink/15 hover:shadow-lift"
                 >
-                  {cat}
+                  <div className="flex items-start justify-between">
+                    <CategoryIcon category={card.category} size={19} />
+                    <ArrowRight
+                      size={15}
+                      className="text-ink/25 transition-colors group-hover:text-ink"
+                    />
+                  </div>
+                  <h3 className="mt-4 font-display text-[16.5px] font-bold tracking-[-0.015em]">
+                    {card.name}
+                  </h3>
+                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">{card.blurb}</p>
                 </button>
               ))}
             </div>
-            <div className="relative">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "#9B9590" }} />
-              <input type="text" placeholder="Search instruments..." value={search} onChange={(e) => setSearch(e.target.value)}
-                className="pl-9 pr-4 py-2 text-sm border rounded w-[250px] focus:outline-none focus:ring-2 focus:ring-[#D31C2B]/30" style={{ borderColor: "#D9D3CB" }} />
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr style={{ backgroundColor: "#F5F2ED" }}>
-                  <th className="text-left px-4 py-3 text-[11px] uppercase tracking-wider font-semibold" style={{ color: "#6B6560" }}>Instrument</th>
-                  <th className="text-right px-4 py-3 text-[11px] uppercase tracking-wider font-semibold" style={{ color: "#6B6560" }}>Bid</th>
-                  <th className="text-right px-4 py-3 text-[11px] uppercase tracking-wider font-semibold" style={{ color: "#6B6560" }}>Ask</th>
-                  <th className="text-right px-4 py-3 text-[11px] uppercase tracking-wider font-semibold" style={{ color: "#6B6560" }}>Spread</th>
-                  <th className="text-right px-4 py-3 text-[11px] uppercase tracking-wider font-semibold" style={{ color: "#6B6560" }}>Category</th>
-                  <th className="px-4 py-3"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((inst) => (
-                  <tr key={inst.name} style={{ borderBottom: "1px solid #F5F2ED" }}>
-                    <td className="px-4 py-3.5 text-sm font-bold" style={{ color: "#1A1A1A" }}>{inst.name}</td>
-                    <td className="px-4 py-3.5 text-right font-mono-axi text-sm">{format(inst.bid, inst.name)}</td>
-                    <td className="px-4 py-3.5 text-right font-mono-axi text-sm">{format(inst.ask, inst.name)}</td>
-                    <td className="px-4 py-3.5 text-right font-mono-axi text-sm" style={{ color: "#22A958" }}>{inst.spread}</td>
-                    <td className="px-4 py-3.5 text-right text-sm" style={{ color: "#6B6560" }}>{inst.category}</td>
-                    <td className="px-4 py-3.5 text-right">
-                      <button className="btn-yellow text-[10px] py-1.5 px-4">Trade Now</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           </div>
         </div>
       </section>
-    </div>
+
+      <Section tone="mist">
+        <div className="grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-center">
+          <Reveal>
+            <span className="eyebrow mb-3 text-accent-dark">
+              <span className="h-px w-6 bg-current" />
+              Trading hours
+            </span>
+            <h2 className="font-display text-[28px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[34px]">
+              Markets that fit your schedule
+            </h2>
+            <p className="mt-3 max-w-md text-[13.5px] leading-relaxed text-muted">
+              Trade forex and metals around the clock during the trading week, follow index and share
+              sessions, or access crypto markets 24/7. Available hours depend on the instrument and
+              the Axi entity servicing your account.
+            </p>
+            <Bullets
+              items={[
+                "Forex: Sunday evening to Friday evening (UTC)",
+                "Indices and shares: exchange trading hours",
+                "Commodities: extended sessions with daily breaks",
+                "Crypto: 24/7 on supported products",
+              ]}
+            />
+          </Reveal>
+          <Reveal delay={0.08} className="grid gap-3 sm:grid-cols-2">
+            {[
+              { title: "Market data", body: "Quotes from public feeds; delays possible.", to: "/trading" },
+              { title: "Trading conditions", body: "Spreads, margins and overnight costs.", to: "/trading" },
+              { title: "Platforms", body: "Compare the app, MT4 and MT5.", to: "/platforms" },
+              { title: "Risk disclosure", body: "How leverage affects your capital.", to: "/support/risk" },
+            ].map((item) => (
+              <Link
+                key={item.title}
+                to={item.to}
+                className="group rounded-2xl border border-line bg-white p-5 transition-all hover:-translate-y-0.5 hover:shadow-card"
+              >
+                <p className="text-[12.5px] font-semibold">{item.title}</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-muted">{item.body}</p>
+                <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-ink/60 group-hover:text-ink">
+                  Read more <ArrowRight size={12} />
+                </span>
+              </Link>
+            ))}
+          </Reveal>
+        </div>
+      </Section>
+
+      <CtaBand
+        eyebrow="Trade markets"
+        title="Open an account and start trading"
+        body="Access forex, indices, commodities, shares and crypto products from a single Axi account."
+      >
+        <button onClick={() => openAccount()} className="btn-light">
+          Open Account
+        </button>
+        <Link to="/trading" className="btn-ghost-dark">
+          Trading conditions
+        </Link>
+      </CtaBand>
+    </>
   );
 }

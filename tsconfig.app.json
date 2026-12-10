@@ -34,9 +34,6 @@
     }
   },
   "include": [
-    "src",
-    "db",
-    "contracts",
-    "api"
+    "src"
   ]
 }

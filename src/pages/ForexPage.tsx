@@ -1,93 +1,179 @@
-import { useState, useEffect, useCallback } from "react";
-import { motion } from "framer-motion";
-import { TrendingUp, Globe, DollarSign } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, Clock, Globe2, Layers, TrendingUp } from "lucide-react";
+import { PageHero } from "@/components/PageHero";
+import { MarketTable } from "@/components/MarketTable";
+import { Shot } from "@/components/Shot";
+import { useDialogs } from "@/components/AccountDialogs";
+import { Bullets, CtaBand, FeatureCard, Section, SectionHead } from "@/components/Section";
+import { Reveal } from "@/components/motion";
+import { useMarket } from "@/lib/market";
+import { usePageMeta } from "@/lib/usePageMeta";
 
-const pairs = [
-  { name: "EURUSD", full: "Euro / US Dollar", bid: 1.14237, ask: 1.14243, spread: 0.6, change: 0.12 },
-  { name: "GBPUSD", full: "British Pound / US Dollar", bid: 1.33928, ask: 1.33936, spread: 0.8, change: 0.23 },
-  { name: "USDJPY", full: "US Dollar / Japanese Yen", bid: 162.483, ask: 162.490, spread: 0.7, change: -0.08 },
-  { name: "AUDUSD", full: "Australian Dollar / US Dollar", bid: 0.65432, ask: 0.65445, spread: 0.8, change: 0.15 },
-  { name: "USDCAD", full: "US Dollar / Canadian Dollar", bid: 1.41650, ask: 1.41658, spread: 0.8, change: -0.05 },
-  { name: "EURGBP", full: "Euro / British Pound", bid: 0.85241, ask: 0.85252, spread: 0.7, change: 0.09 },
-  { name: "NZDUSD", full: "New Zealand Dollar / US Dollar", bid: 0.58932, ask: 0.58948, spread: 1.0, change: 0.18 },
-  { name: "USDCHF", full: "US Dollar / Swiss Franc", bid: 0.91245, ask: 0.91258, spread: 0.9, change: -0.12 },
-  { name: "GBPJPY", full: "British Pound / Japanese Yen", bid: 217.608, ask: 217.622, spread: 1.4, change: 0.31 },
-  { name: "EURJPY", full: "Euro / Japanese Yen", bid: 185.523, ask: 185.538, spread: 1.2, change: 0.19 },
-];
-
-const features = [
-  { icon: Globe, title: "80+ Currency Pairs", desc: "Trade major, minor and exotic pairs" },
-  { icon: DollarSign, title: "Spreads from 0.0 pips", desc: "Ultra-competitive pricing on all pairs" },
-  { icon: TrendingUp, title: "24/5 Trading", desc: "Trade forex around the clock" },
+const PAIR_CLASSES = [
+  {
+    name: "Majors",
+    body: "The most liquid pairs, all quoted against the US dollar. Tight spreads and deep liquidity.",
+    examples: "EUR/USD · GBP/USD · USD/JPY · USD/CHF",
+  },
+  {
+    name: "Minors",
+    body: "Cross-currency pairs without the US dollar. Slightly wider spreads, still highly liquid.",
+    examples: "EUR/GBP · EUR/JPY · GBP/JPY · AUD/NZD",
+  },
+  {
+    name: "Exotics",
+    body: "A major currency against a smaller or emerging-market currency. Wider spreads and higher volatility.",
+    examples: "USD/MXN · USD/ZAR · USD/TRY · USD/SGD",
+  },
 ];
 
 export default function ForexPage() {
-  const [prices, setPrices] = useState(pairs);
-
-  const simulate = useCallback(() => {
-    setPrices(prev => prev.map(p => {
-      const vol = p.bid > 100 ? 0.05 : p.bid > 1 ? 0.0001 : 0.00005;
-      const change = (Math.random() - 0.5) * vol;
-      return { ...p, bid: p.bid + change, ask: p.ask + change };
-    }));
-  }, []);
-
-  useEffect(() => { const t = setInterval(simulate, 2000); return () => clearInterval(t); }, [simulate]);
+  usePageMeta({
+    title: "Forex Trading — Currency Pairs, Spreads & Sessions",
+    description:
+      "Trade forex CFDs with Axi. Explore major, minor and exotic currency pairs, trading sessions and conditions, and live FX quotes.",
+    path: "/forex",
+  });
+  const { openAccount } = useDialogs();
+  const { list } = useMarket();
+  const fx = list.filter((quote) => quote.category === "Forex");
 
   return (
-    <div>
-      <section className="py-20" style={{ backgroundColor: "#D31C2B" }}>
-        <div className="container-axi text-center">
-          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-3xl md:text-5xl font-bold text-white">Forex Trading</motion.h1>
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }} className="mt-4 text-lg text-white/80 max-w-[600px] mx-auto">Trade 80+ currency pairs with spreads from 0.0 pips and lightning-fast execution</motion.p>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="mt-8 flex flex-wrap justify-center gap-4">
-            <button className="btn-yellow">START TRADING FOREX</button>
-            <button className="px-7 py-3 rounded border-2 border-white text-white text-[11px] font-semibold uppercase tracking-[1.5px] hover:bg-white hover:text-[#D31C2B] transition-all">TRY A FREE DEMO</button>
-          </motion.div>
-        </div>
-      </section>
+    <>
+      <PageHero
+        eyebrow="Forex"
+        title={
+          <>
+            The world's
+            <br />
+            largest market.
+          </>
+        }
+        subtitle="Trade more than 60 currency pairs as CFDs, with tight spreads on the majors and access across the Asian, London and New York sessions."
+        visual={
+          <Shot
+            src="/img/forex-coins.webp"
+            alt="Engraved euro, yen, pound and dollar coins"
+            ratio="aspect-[4/3]"
+            focus="50% 50%"
+            badge="60+ pairs"
+          />
+        }
+      >
+        <button onClick={() => openAccount()} className="btn-primary">
+          Open Account
+        </button>
+        <Link to="/markets" className="btn-ghost">
+          All markets <ArrowRight size={14} />
+        </Link>
+      </PageHero>
 
-      <section className="py-12" style={{ backgroundColor: "#fff" }}>
-        <div className="container-axi">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-            {features.map((f, i) => (
-              <motion.div key={f.title} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }} className="p-6 rounded-lg text-center border" style={{ borderColor: "#D9D3CB" }}>
-                <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4" style={{ backgroundColor: "#D31C2B" }}><f.icon size={22} className="text-white" /></div>
-                <h3 className="text-base font-bold" style={{ color: "#1A1A1A" }}>{f.title}</h3>
-                <p className="mt-2 text-sm" style={{ color: "#6B6560" }}>{f.desc}</p>
-              </motion.div>
-            ))}
-          </div>
-
-          <h2 className="text-xl font-bold mb-4" style={{ color: "#1A1A1A" }}>Live Forex Prices</h2>
-          <div className="overflow-x-auto rounded-lg border" style={{ borderColor: "#D9D3CB" }}>
-            <table className="w-full">
-              <thead><tr style={{ backgroundColor: "#F5F2ED" }}>
-                <th className="text-left px-4 py-3 text-[11px] uppercase tracking-wider font-semibold" style={{ color: "#6B6560" }}>Pair</th>
-                <th className="text-left px-4 py-3 text-[11px] uppercase tracking-wider font-semibold" style={{ color: "#6B6560" }}>Description</th>
-                <th className="text-right px-4 py-3 text-[11px] uppercase tracking-wider font-semibold" style={{ color: "#6B6560" }}>Bid</th>
-                <th className="text-right px-4 py-3 text-[11px] uppercase tracking-wider font-semibold" style={{ color: "#6B6560" }}>Ask</th>
-                <th className="text-right px-4 py-3 text-[11px] uppercase tracking-wider font-semibold" style={{ color: "#6B6560" }}>Spread</th>
-                <th className="text-right px-4 py-3 text-[11px] uppercase tracking-wider font-semibold" style={{ color: "#6B6560" }}>Change</th>
-                <th className="px-4 py-3"></th>
-              </tr></thead>
-              <tbody>
-                {prices.map((p) => (
-                  <tr key={p.name} style={{ borderBottom: "1px solid #F5F2ED" }}>
-                    <td className="px-4 py-3.5 text-sm font-bold" style={{ color: "#1A1A1A" }}>{p.name}</td>
-                    <td className="px-4 py-3.5 text-sm" style={{ color: "#6B6560" }}>{p.full}</td>
-                    <td className="px-4 py-3.5 text-right font-mono-axi text-sm">{p.bid.toFixed(p.bid > 100 ? 3 : 5)}</td>
-                    <td className="px-4 py-3.5 text-right font-mono-axi text-sm">{p.ask.toFixed(p.ask > 100 ? 3 : 5)}</td>
-                    <td className="px-4 py-3.5 text-right"><span className="text-xs px-2 py-0.5 rounded font-semibold" style={{ backgroundColor: "rgba(34,169,88,0.1)", color: "#22A958" }}>{p.spread}</span></td>
-                    <td className="px-4 py-3.5 text-right text-sm font-semibold" style={{ color: p.change >= 0 ? "#22A958" : "#D31C2B" }}>{p.change >= 0 ? "+" : ""}{p.change.toFixed(2)}%</td>
-                    <td className="px-4 py-3.5 text-right"><button className="btn-yellow text-[10px] py-1.5 px-3">Trade</button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+      <Section>
+        <SectionHead
+          eyebrow="Live forex"
+          title="Currency pairs with live quotes"
+          subtitle="Quotes are sourced from a public reference feed and update while the page is open. CFD pricing at your broker may differ."
+          action={
+            <Link to="/trading" className="btn-ghost btn-sm">
+              Trading conditions <ArrowRight size={13} />
+            </Link>
+          }
+        />
+        <div className="mt-8">
+          <MarketTable
+            items={fx}
+            emptyHint="No forex feed is connected yet. The table fills automatically when the public FX feed responds."
+          />
         </div>
-      </section>
-    </div>
+      </Section>
+
+      <Section tone="mist">
+        <SectionHead
+          eyebrow="Pair categories"
+          title="Three groups of currency pairs"
+          subtitle="Liquidity and volatility differ by group, which affects spreads, position sizing and the time of day you trade."
+        />
+        <div className="mt-8 grid gap-4 md:grid-cols-3">
+          {PAIR_CLASSES.map((group) => (
+            <Reveal key={group.name} className="rounded-2xl border border-line bg-white p-6 shadow-card">
+              <h3 className="font-display text-[18px] font-bold tracking-[-0.02em]">{group.name}</h3>
+              <p className="mt-2 text-[12.5px] leading-relaxed text-muted">{group.body}</p>
+              <p className="mt-4 rounded-lg bg-surface px-3 py-2 text-[11px] font-medium text-ink/70">
+                {group.examples}
+              </p>
+            </Reveal>
+          ))}
+        </div>
+      </Section>
+
+      <Section>
+        <SectionHead
+          eyebrow="Market information"
+          title="Know the session you are trading"
+          subtitle="Forex trades 24 hours a day, five days a week. Liquidity peaks when the major sessions overlap."
+        />
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { icon: Globe2, title: "Sydney & Tokyo", body: "Asian session opens the trading week, with JPY and AUD pairs most active." },
+            { icon: Clock, title: "London", body: "The largest FX session by volume. Major European and USD pairs see peak liquidity." },
+            { icon: TrendingUp, title: "New York", body: "Overlap with London creates the most active window for EUR/USD and GBP/USD." },
+            { icon: Layers, title: "Economic data", body: "Rate decisions, inflation and employment data drive short-term volatility." },
+          ].map((item) => (
+            <FeatureCard key={item.title} {...item} />
+          ))}
+        </div>
+
+        <Reveal className="mt-8 grid gap-8 rounded-2xl border border-line bg-white p-6 shadow-card lg:grid-cols-2 lg:p-8">
+          <div>
+            <h3 className="font-display text-[20px] font-bold tracking-[-0.02em]">
+              Forex trading conditions
+            </h3>
+            <p className="mt-2 text-[13px] leading-relaxed text-muted">
+              Standard accounts include the spread with no separate commission. Pro accounts offer raw
+              spreads with a per-lot commission. Leverage is capped by the regulator and by instrument.
+            </p>
+            <div className="mt-4">
+              <Bullets
+                items={[
+                  "Spreads from 0.0 pips on Pro accounts",
+                  "Minimum trade size of 0.01 lots",
+                  "Long or short positions",
+                  "Overnight financing on positions held past rollover",
+                ]}
+              />
+            </div>
+          </div>
+          <div className="rounded-xl bg-surface p-5">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
+              Before you trade
+            </p>
+            <p className="mt-2 text-[12.5px] leading-relaxed text-ink/75">
+              Currency markets can move quickly around data releases. Define your risk per trade,
+              understand how leverage affects margin, and never risk capital you cannot afford to lose.
+              Past performance is not indicative of future results.
+            </p>
+            <Link
+              to="/education"
+              className="mt-4 inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink hover:text-accent-dark"
+            >
+              Forex education <ArrowRight size={13} />
+            </Link>
+          </div>
+        </Reveal>
+      </Section>
+
+      <CtaBand
+        eyebrow="Trade forex"
+        title="Open an account and trade the majors"
+        body="Access forex CFDs alongside indices, commodities, shares and crypto from one Axi account."
+      >
+        <button onClick={() => openAccount()} className="btn-light">
+          Open Account
+        </button>
+        <Link to="/education" className="btn-ghost-dark">
+          Learn forex
+        </Link>
+      </CtaBand>
+    </>
   );
 }
