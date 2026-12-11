@@ -17,7 +17,7 @@ import { GlassList } from "@/components/GlassList";
 import { CtaBand, Section, SectionHead } from "@/components/Section";
 import { Reveal } from "@/components/motion";
 import { FAQS, LEGAL_DOCS, SUPPORT_TOPICS } from "@/lib/content";
-import { isApiConfigured, NOT_CONNECTED_MESSAGE, postJson } from "@/lib/api";
+import { trpcMutation } from "@/lib/api";
 import { usePageMeta } from "@/lib/usePageMeta";
 import { cn } from "@/lib/cn";
 
@@ -50,12 +50,8 @@ export default function SupportPage() {
       return;
     }
     setError("");
-    if (!isApiConfigured) {
-      setNotice({ tone: "info", title: "Support inbox not connected", message: NOT_CONNECTED_MESSAGE });
-      return;
-    }
     setBusy(true);
-    const result = await postJson<{ message?: string }>("/support/messages", {
+    const result = await trpcMutation<{ success: boolean; message: string }>("support.sendMessage", {
       name: form.name.trim(),
       email: form.email.trim(),
       message: form.message.trim(),
@@ -65,10 +61,14 @@ export default function SupportPage() {
       setNotice({ tone: "error", title: "Message not sent", message: result.message });
       return;
     }
+    if (!result.data.success) {
+      setNotice({ tone: "error", title: "Message not sent", message: result.data.message });
+      return;
+    }
     setNotice({
       tone: "ok",
       title: "Message sent",
-      message: result.data?.message ?? "Our team will reply to your email address.",
+      message: result.data.message,
     });
     setForm({ name: "", email: "", message: "" });
   };
@@ -278,9 +278,7 @@ export default function SupportPage() {
                 </a>
               </div>
               <p className="mt-4 text-[10.5px] leading-relaxed text-muted">
-                {isApiConfigured
-                  ? "Your message is sent to the configured support inbox."
-                  : "No support inbox is configured, so this form reports the connection state instead of pretending the message was delivered."}
+                Your message goes to the configured support inbox and is recorded in the admin email log.
               </p>
             </form>
           </Reveal>

@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ShieldCheck, Wallet } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useMarket, formatPct, formatPrice } from "@/lib/market";
 import { InstrumentMark } from "@/components/InstrumentMark";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion";
 import { useDialogs } from "@/components/AccountDialogs";
 import { Shot } from "@/components/Shot";
+import { HeroCarousel } from "@/components/HeroCarousel";
 import { CtaBand, Section, SectionHead } from "@/components/Section";
 import { TabBar } from "@/components/TabBar";
 import { usePageMeta } from "@/lib/usePageMeta";
@@ -46,79 +47,16 @@ export default function HomePage() {
     path: "/",
   });
   const { openAccount } = useDialogs();
-  const { quotes, feeds, refresh } = useMarket();
+  const { quotes, refresh } = useMarket();
   const [heroTab, setHeroTab] = useState<HeroTab>("Popular CFDs");
-  const anyLive = Object.values(feeds).some((status) => status === "live");
   const heroRows = TAB_SYMBOLS[heroTab].map((symbol) => quotes[symbol]).filter(Boolean);
 
   return (
     <>
-      <section className="hero-sky relative overflow-hidden">
-        <div className="pointer-events-none absolute inset-0 dot-grid opacity-40" />
-        <div className="container-x relative">
-          <div className="grid items-center gap-10 pb-4 pt-12 lg:grid-cols-[1.05fr_0.95fr] lg:pb-10 lg:pt-16">
-            <Reveal>
-              <span className="eyebrow mb-5 text-ink/50">
-                <span className="h-px w-6 bg-ink/30" />
-                Built by traders, for traders
-              </span>
-              <h1 className="font-display text-[38px] font-extrabold leading-[1.02] tracking-[-0.045em] text-ink sm:text-[52px] lg:text-[60px]">
-                Trade any asset.
-                <br />
-                <span className="text-ink/55">One secure place.</span>
-              </h1>
-              <p className="mt-6 max-w-[440px] text-[15px] leading-relaxed text-ink/65">
-                Forex, indices, commodities, shares and crypto — all from a single Axi account, with
-                tight spreads and fast execution.
-              </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <button onClick={() => openAccount()} className="btn-primary btn-lg">
-                  Open Account
-                </button>
-                <Link to="/markets" className="btn-ghost btn-lg">
-                  Explore Markets
-                  <ArrowRight size={15} />
-                </Link>
-              </div>
-              <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-[11.5px] text-ink/50">
-                <span className="flex items-center gap-1.5">
-                  <ShieldCheck size={14} className="text-ink/40" /> Regulated in multiple jurisdictions
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Wallet size={14} className="text-ink/40" /> Crypto without a wallet
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span
-                    className={cn(
-                      "h-1.5 w-1.5 rounded-full",
-                      anyLive ? "animate-pulseDot bg-accent" : "bg-ink/25",
-                    )}
-                  />
-                  {anyLive ? "Live market feeds connected" : "Connecting market feed"}
-                </span>
-              </div>
-            </Reveal>
+      <HeroCarousel />
 
-            <Reveal delay={0.08} className="relative">
-              <Shot
-                src="/img/axi-coin.webp"
-                alt="Axi trading platform coin with a candlestick chart"
-                ratio="aspect-[16/10]"
-                focus="50% 50%"
-                priority
-                frameClassName="rounded-[2rem]"
-              />
-              <div className="liquid-glass -mt-8 rounded-2xl px-4 py-3 sm:absolute sm:-bottom-5 sm:left-6 sm:mt-0 sm:max-w-[260px]">
-                <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">
-                  650+ markets
-                </p>
-                <p className="mt-1 text-[12.5px] leading-snug text-ink/70">
-                  One login across desktop, web and mobile.
-                </p>
-              </div>
-            </Reveal>
-          </div>
-
+      <section className="bg-white">
+        <div className="container-x">
           <Reveal delay={0.12} className="relative z-10 pb-14 pt-12 lg:pb-20">
             <div className="overflow-hidden rounded-[1.75rem] border border-white/80 bg-white/85 shadow-glass backdrop-blur-xl">
               <div className="flex flex-col gap-3 border-b border-line/80 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">

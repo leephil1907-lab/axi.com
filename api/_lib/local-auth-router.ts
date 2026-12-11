@@ -1,14 +1,16 @@
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
-import { createRouter, publicQuery } from "./middleware";
-import { getDb } from "./queries/connection";
-import { localUsers } from "@db/schema";
+import { createHash, randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
+import { createRouter, publicQuery } from "./middleware";
+import { getDb } from "./queries/connection";
+import { localUsers, passwordResets } from "@db/schema";
+import { sendEmail, templates, notifyAdmin, appUrl } from "./email-service";
 
 const JWT_SECRET = new TextEncoder().encode(
-  process.env.LOCAL_AUTH_SECRET || process.env.JWT_SECRET || "axi-local-auth-secret-key-2024-change-me"
+  process.env.LOCAL_AUTH_SECRET || process.env.JWT_SECRET || "axi-local-auth-secret-key-2024-change-me",
 );
 
 export async function verifyLocalToken(token: string) {
@@ -20,53 +22,106 @@ export async function verifyLocalToken(token: string) {
   }
 }
 
+async function signToken(user: { id: number; email: string; role: string }) {
+  return new SignJWT({ userId: user.id, email: user.email, role: user.role })
+    .setProtectedHeader({ alg: "HS256" })
+    .setExpirationTime("30d")
+    .sign(JWT_SECRET);
+}
+
+const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+
 export const localAuthRouter = createRouter({
-  // ── Email/Password Auth ───────────────────────────────
+  // ── Email/password login ──────────────────────────────
   login: publicQuery
-    .input(z.object({
-      email: z.string().email(),
-      password: z.string().min(1),
-    }))
+    .input(z.object({ email: z.string().email(), password: z.string().min(1) }))
     .mutation(async ({ input }) => {
       const db = getDb();
-      const user = await db.select().from(localUsers).where(eq(localUsers.email, input.email));
-      if (!user[0]) {
-        throw new TRPCError({ code: "UNAUTHORIZED", message: "Invalid email or password" });
+      const email = input.email.trim().toLowerCase();
+      const rows = await db.select().from(localUsers).where(eq(localUsers.email, email));
+      const user = rows[0];
+      if (!user) {
+        throw new TRPCError({ code: "UNAUTHORIZED", message: "Invalid email or password." });
       }
-      const valid = await bcrypt.compare(input.password, user[0].passwordHash);
+      if (!user.isActive) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "This account is suspended. Contact support." });
+      }
+      const valid = await bcrypt.compare(input.password, user.passwordHash);
       if (!valid) {
-        throw new TRPCError({ code: "UNAUTHORIZED", message: "Invalid email or password" });
+        throw new TRPCError({ code: "UNAUTHORIZED", message: "Invalid email or password." });
       }
-      await db.update(localUsers).set({ lastSignInAt: new Date() }).where(eq(localUsers.id, user[0].id));
-      const token = await new SignJWT({ userId: user[0].id, email: user[0].email, role: user[0].role })
-        .setProtectedHeader({ alg: "HS256" })
-        .setExpirationTime("30d")
-        .sign(JWT_SECRET);
-      return { token, user: { id: user[0].id, email: user[0].email, name: user[0].name, role: user[0].role } };
+
+      await db.update(localUsers).set({ lastSignInAt: new Date() }).where(eq(localUsers.id, user.id));
+      const token = await signToken({ id: user.id, email: user.email, role: user.role });
+
+      const mail = templates.login(user.name || "trader", new Date().toUTCString());
+      await sendEmail({
+        to: user.email,
+        subject: mail.subject,
+        html: mail.html,
+        template: "login",
+        userId: user.id,
+      });
+
+      return {
+        token,
+        user: { id: user.id, email: user.email, name: user.name, role: user.role },
+        message: "Signed in. A sign-in notice was sent to your email.",
+      };
     }),
 
+  // ── Registration ──────────────────────────────────────
   register: publicQuery
-    .input(z.object({
-      email: z.string().email(),
-      password: z.string().min(6),
-      name: z.string().optional(),
-      country: z.string().optional(),
-    }))
+    .input(
+      z.object({
+        email: z.string().email(),
+        password: z.string().min(8),
+        name: z.string().min(2),
+        country: z.string().optional(),
+        acceptedTerms: z.literal(true),
+      }),
+    )
     .mutation(async ({ input }) => {
       const db = getDb();
-      const existing = await db.select().from(localUsers).where(eq(localUsers.email, input.email));
+      const email = input.email.trim().toLowerCase();
+      const existing = await db.select().from(localUsers).where(eq(localUsers.email, email));
       if (existing[0]) {
-        throw new TRPCError({ code: "CONFLICT", message: "Email already registered" });
+        throw new TRPCError({ code: "CONFLICT", message: "An account with this email already exists." });
       }
-      const hash = await bcrypt.hash(input.password, 10);
+
+      const hash = await bcrypt.hash(input.password, 12);
       await db.insert(localUsers).values({
-        email: input.email,
+        email,
         passwordHash: hash,
-        name: input.name || input.email.split("@")[0],
-        country: input.country || "US",
+        name: input.name.trim(),
+        country: input.country || null,
         role: "user",
+        isActive: true,
       });
-      return { success: true };
+
+      const rows = await db.select().from(localUsers).where(eq(localUsers.email, email));
+      const user = rows[0];
+      const token = await signToken({ id: user.id, email: user.email, role: user.role });
+
+      const welcome = templates.welcome(user.name || "trader");
+      await sendEmail({
+        to: user.email,
+        subject: welcome.subject,
+        html: welcome.html,
+        template: "welcome",
+        userId: user.id,
+      });
+      await notifyAdmin(
+        "New Axi account created",
+        `<p>A new client registered.</p><p><strong>${user.name}</strong><br>${user.email}<br>Country: ${user.country || "not given"}</p>`,
+        "signup",
+      );
+
+      return {
+        token,
+        user: { id: user.id, email: user.email, name: user.name, role: user.role },
+        message: "Account created. Check your email for the welcome message.",
+      };
     }),
 
   me: publicQuery.query(async ({ ctx }) => {
@@ -75,47 +130,104 @@ export const localAuthRouter = createRouter({
     const payload = await verifyLocalToken(token);
     if (!payload) return null;
     const db = getDb();
-    const user = await db.select().from(localUsers).where(eq(localUsers.id, payload.userId));
-    if (!user[0] || !user[0].isActive) return null;
-    return { id: user[0].id, email: user[0].email, name: user[0].name, role: user[0].role, country: user[0].country };
+    const rows = await db.select().from(localUsers).where(eq(localUsers.id, payload.userId));
+    const user = rows[0];
+    if (!user || !user.isActive) return null;
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      country: user.country,
+    };
   }),
 
-  logout: publicQuery
-    .mutation(async () => {
-      return { success: true };
-    }),
+  logout: publicQuery.mutation(async () => ({ success: true })),
 
-  // ── OAuth Callbacks (Google, Apple, Facebook) ───────────
-  oauthCallback: publicQuery
-    .input(z.object({
-      provider: z.enum(["google", "apple", "facebook"]),
-      token: z.string(),
-      email: z.string().email(),
-      name: z.string().optional(),
-      avatar: z.string().optional(),
-    }))
+  // ── Password reset ────────────────────────────────────
+  forgotPassword: publicQuery
+    .input(z.object({ email: z.string().email() }))
     .mutation(async ({ input }) => {
       const db = getDb();
-      let user = await db.select().from(localUsers).where(eq(localUsers.email, input.email));
+      const email = input.email.trim().toLowerCase();
+      const rows = await db.select().from(localUsers).where(eq(localUsers.email, email));
+      const user = rows[0];
 
-      if (!user[0]) {
-        const hash = await bcrypt.hash(Math.random().toString(36), 10);
-        await db.insert(localUsers).values({
-          email: input.email,
-          passwordHash: hash,
-          name: input.name || input.email.split("@")[0],
-          role: "user",
-        });
-        user = await db.select().from(localUsers).where(eq(localUsers.email, input.email));
+      // Always answer the same way so the form cannot be used to list accounts.
+      if (!user) {
+        return { success: true, message: "If an account exists, a reset email is on its way." };
       }
 
-      await db.update(localUsers).set({ lastSignInAt: new Date() }).where(eq(localUsers.id, user[0].id));
+      const token = randomBytes(32).toString("hex");
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+      await db.insert(passwordResets).values({
+        userId: user.id,
+        tokenHash: hashToken(token),
+        expiresAt,
+      });
 
-      const jwtToken = await new SignJWT({ userId: user[0].id, email: user[0].email, role: user[0].role })
-        .setProtectedHeader({ alg: "HS256" })
-        .setExpirationTime("30d")
-        .sign(JWT_SECRET);
+      const link = appUrl(`/account?mode=reset&token=${token}`);
+      const mail = templates.reset(link);
+      await sendEmail({
+        to: user.email,
+        subject: mail.subject,
+        html: mail.html,
+        template: "password_reset",
+        userId: user.id,
+      });
 
-      return { token: jwtToken, user: { id: user[0].id, email: user[0].email, name: user[0].name, role: user[0].role } };
+      return { success: true, message: "If an account exists, a reset email is on its way." };
+    }),
+
+  resetPassword: publicQuery
+    .input(z.object({ token: z.string().min(10), password: z.string().min(8) }))
+    .mutation(async ({ input }) => {
+      const db = getDb();
+      const rows = await db
+        .select()
+        .from(passwordResets)
+        .where(eq(passwordResets.tokenHash, hashToken(input.token)));
+      const reset = rows[0];
+      if (!reset || reset.usedAt || new Date(reset.expiresAt).getTime() < Date.now()) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "This reset link is invalid or has expired." });
+      }
+      const hash = await bcrypt.hash(input.password, 12);
+      await db.update(localUsers).set({ passwordHash: hash }).where(eq(localUsers.id, reset.userId));
+      await db.update(passwordResets).set({ usedAt: new Date() }).where(eq(passwordResets.id, reset.id));
+      return { success: true, message: "Password updated. You can log in now." };
+    }),
+
+  // ── OAuth callback (kept for the configured providers) ─
+  oauthCallback: publicQuery
+    .input(
+      z.object({
+        provider: z.enum(["google", "apple", "facebook"]),
+        token: z.string(),
+        email: z.string().email(),
+        name: z.string().optional(),
+        avatar: z.string().optional(),
+      }),
+    )
+    .mutation(async ({ input }) => {
+      const db = getDb();
+      const email = input.email.trim().toLowerCase();
+      let rows = await db.select().from(localUsers).where(eq(localUsers.email, email));
+      if (!rows[0]) {
+        const hash = await bcrypt.hash(randomBytes(24).toString("hex"), 12);
+        await db.insert(localUsers).values({
+          email,
+          passwordHash: hash,
+          name: input.name || email.split("@")[0],
+          role: "user",
+        });
+        rows = await db.select().from(localUsers).where(eq(localUsers.email, email));
+      }
+      const user = rows[0];
+      if (!user.isActive) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "This account is suspended." });
+      }
+      await db.update(localUsers).set({ lastSignInAt: new Date() }).where(eq(localUsers.id, user.id));
+      const token = await signToken({ id: user.id, email: user.email, role: user.role });
+      return { token, user: { id: user.id, email: user.email, name: user.name, role: user.role } };
     }),
 });

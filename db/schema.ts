@@ -4,6 +4,7 @@ import {
   serial,
   varchar,
   text,
+  longtext,
   timestamp,
   decimal,
   int,
@@ -200,6 +201,50 @@ export const systemSettings = mysqlTable("system_settings", {
   updatedAt: timestamp("updatedAt").defaultNow().notNull().$onUpdate(() => new Date()),
 });
 
+// ── KYC Submissions ────────────────────────────────────
+export const kycSubmissions = mysqlTable("kyc_submissions", {
+  id: serial("id").primaryKey(),
+  userId: bigint("userId", { mode: "number", unsigned: true }).notNull(),
+  fullName: varchar("fullName", { length: 255 }).notNull(),
+  dateOfBirth: varchar("dateOfBirth", { length: 20 }).notNull(),
+  country: varchar("country", { length: 100 }).notNull(),
+  address: text("address").notNull(),
+  idType: mysqlEnum("idType", ["passport", "national_id", "drivers_license"]).notNull(),
+  idNumber: varchar("idNumber", { length: 120 }).notNull(),
+  document: longtext("document"),
+  status: mysqlEnum("status", ["pending", "approved", "rejected"]).default("pending").notNull(),
+  reviewNote: text("reviewNote"),
+  reviewedBy: bigint("reviewedBy", { mode: "number", unsigned: true }),
+  submittedAt: timestamp("submittedAt").defaultNow().notNull(),
+  reviewedAt: timestamp("reviewedAt"),
+}, (table) => [
+  index("idx_kyc_user").on(table.userId),
+  index("idx_kyc_status").on(table.status),
+]);
+
+// ── Email Log ──────────────────────────────────────────
+export const emailLog = mysqlTable("email_log", {
+  id: serial("id").primaryKey(),
+  userId: bigint("userId", { mode: "number", unsigned: true }),
+  toEmail: varchar("toEmail", { length: 320 }).notNull(),
+  template: varchar("template", { length: 80 }).notNull(),
+  subject: varchar("subject", { length: 255 }).notNull(),
+  status: mysqlEnum("status", ["sent", "failed", "skipped"]).notNull(),
+  providerId: varchar("providerId", { length: 255 }),
+  error: text("error"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => [index("idx_email_created").on(table.createdAt)]);
+
+// ── Password Resets ────────────────────────────────────
+export const passwordResets = mysqlTable("password_resets", {
+  id: serial("id").primaryKey(),
+  userId: bigint("userId", { mode: "number", unsigned: true }).notNull(),
+  tokenHash: varchar("tokenHash", { length: 64 }).notNull().unique(),
+  expiresAt: timestamp("expiresAt").notNull(),
+  usedAt: timestamp("usedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => [index("idx_reset_user").on(table.userId)]);
+
 // ── Types ──────────────────────────────────────────────
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
@@ -211,3 +256,5 @@ export type Order = typeof orders.$inferSelect;
 export type Transaction = typeof transactions.$inferSelect;
 export type TradeHistory = typeof tradeHistory.$inferSelect;
 export type MarketNews = typeof marketNews.$inferSelect;
+export type KycSubmission = typeof kycSubmissions.$inferSelect;
+export type EmailLogRow = typeof emailLog.$inferSelect;

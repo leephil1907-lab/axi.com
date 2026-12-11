@@ -20,6 +20,7 @@ import AccountPage from "@/pages/AccountPage";
 import SupportPage from "@/pages/SupportPage";
 import LegalPage from "@/pages/LegalPage";
 import NotFoundPage from "@/pages/NotFoundPage";
+import AdminPage from "@/pages/AdminPage";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -49,6 +50,7 @@ const marketing = (page: ReactNode) => <MarketingLayout>{page}</MarketingLayout>
  * Twelve primary routes plus legal documents:
  * / · /markets · /trading · /products · /forex · /cryptocurrency ·
  * /platforms · /axi-select · /education · /about · /account · /support
+ * plus the standalone /admin console.
  */
 export default function App() {
   return (
@@ -68,6 +70,9 @@ export default function App() {
         <Route path="/account" element={marketing(<AccountPage />)} />
         <Route path="/support" element={marketing(<SupportPage />)} />
         <Route path="/support/:slug" element={marketing(<LegalPage />)} />
+
+        {/* The admin console is separate from the public site: no navbar, no footer. */}
+        <Route path="/admin" element={<AdminPage />} />
 
         {/* Legacy URLs kept alive as redirects so old links never 404. */}
         <Route path="/home" element={<Navigate to="/" replace />} />

@@ -1,6 +1,6 @@
 /* Axi service worker — app-shell caching only.
    Market and account API requests are never cached or intercepted. */
-const VERSION = "axi-v5";
+const VERSION = "axi-v6";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 

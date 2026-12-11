@@ -29,6 +29,10 @@ export const env = {
   telegramChatId: optional("TELEGRAM_CHAT_ID"),
   whatsappNumber: optional("WHATSAPP_NUMBER"),
 
+  // Transactional email (Resend)
+  resendApiKey: optional("RESEND_API_KEY"),
+  emailFrom: optional("EMAIL_FROM") || "Axi <no-reply@axi.com>",
+
   // Runtime
   isProduction: process.env.NODE_ENV === "production",
 };
