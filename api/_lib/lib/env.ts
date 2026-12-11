@@ -28,6 +28,8 @@ export const env = {
   // Notifications
   telegramBotToken: optional("TELEGRAM_BOT_TOKEN"),
   telegramChatId: optional("TELEGRAM_CHAT_ID"),
+  // Override only for tests. Leave it unset to use the real Telegram API.
+  telegramApiUrl: optional("TELEGRAM_API_URL") || "https://api.telegram.org",
   whatsappNumber: optional("WHATSAPP_NUMBER"),
 
   // Transactional email (Resend)

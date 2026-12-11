@@ -1,6 +1,7 @@
 import { getDb } from "./queries/connection";
 import { emailLog } from "@db/schema";
 import { env } from "./lib/env";
+import { sendTelegramAlert } from "./telegram-service";
 
 /**
  * One transactional email sender for the whole platform.
@@ -113,13 +114,18 @@ export async function sendEmail(input: SendInput): Promise<SendResult> {
 }
 
 export async function notifyAdmin(subject: string, body: string, template: string) {
-  if (!env.adminEmail) return;
-  await sendEmail({
-    to: env.adminEmail,
-    subject,
-    html: wrap(subject, body),
-    template: `admin:${template}`,
+  // Telegram is best-effort: it never blocks the request that triggered it.
+  void sendTelegramAlert(subject, body).catch((e) => {
+    console.error("[telegram] alert failed", e);
   });
+  if (env.adminEmail) {
+    await sendEmail({
+      to: env.adminEmail,
+      subject,
+      html: wrap(subject, body),
+      template: `admin:${template}`,
+    });
+  }
 }
 
 // ── Templates ────────────────────────────────────────────────────────────

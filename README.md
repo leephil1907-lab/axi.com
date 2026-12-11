@@ -26,6 +26,17 @@ Copy `.env.example` to `.env` and fill it. The API needs:
 | `RESEND_API_KEY`, `EMAIL_FROM` | Real email delivery; without them sends log as `skipped` |
 | `APP_URL` | Links inside emails |
 | `CORS_ORIGIN` | Only if the API runs on another host; exact origins, never `*` |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Optional Telegram admin alerts |
+
+## Admin alerts on Telegram
+
+1. Open @BotFather in Telegram, send `/newbot`, and copy the token it gives you.
+2. Send one message to the bot, open `https://api.telegram.org/bot<TOKEN>/getUpdates`, and copy `message.chat.id`. For a group, add the bot to the group and use the negative id.
+3. Save the two values as secrets on the host:
+   - Freebuff: Settings → Project settings → Secrets.
+   - Vercel: Project → Settings → Environment Variables.
+   Never put them in the repository or a committed file.
+4. The server sends an alert on signup, KYC submission, deposit request and withdrawal request. If either value is missing, the server logs `skipped` and the client request still succeeds.
 
 ## Local run
 
