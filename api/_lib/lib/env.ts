@@ -31,6 +31,8 @@ export const env = {
 
   // Transactional email (Resend)
   resendApiKey: optional("RESEND_API_KEY"),
+  // Override only for local tests. Leave it unset to use the real Resend API.
+  resendApiUrl: optional("RESEND_API_URL") || "https://api.resend.com/emails",
   emailFrom: optional("EMAIL_FROM") || "Axi <no-reply@axi.com>",
 
   // Runtime

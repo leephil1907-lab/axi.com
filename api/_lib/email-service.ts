@@ -66,7 +66,7 @@ export async function sendEmail(input: SendInput): Promise<SendResult> {
     console.warn(`[email] skipped "${input.template}" to ${input.to}: ${error}`);
   } else {
     try {
-      const res = await fetch("https://api.resend.com/emails", {
+      const res = await fetch(env.resendApiUrl, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${key}`,

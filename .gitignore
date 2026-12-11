@@ -10,3 +10,4 @@ dist-ssr/
 # local working artifacts
 legacy/
 shots/
+.localdb/
