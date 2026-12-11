@@ -1,23 +1,22 @@
 import { localAuthRouter } from "./local-auth-router";
 import { accountRouter } from "./account-router";
-import { marketRouter } from "./market-router";
-import { tradingRouter } from "./trading-router";
 import { adminRouter } from "./admin-router";
-import { socialRouter } from "./social-router";
-import { newsRouter } from "./news-router";
 import { supportRouter } from "./support-router";
 import { createRouter, publicQuery } from "./middleware";
 
+/**
+ * Only the routes the site really serves are mounted here.
+ *
+ * There is no demo trading router, no mock news or calendar feed and no
+ * simulated price endpoint: market quotes on the public pages come from real
+ * feeds in the browser (src/lib/market.tsx).
+ */
 export const appRouter = createRouter({
   ping: publicQuery.query(() => ({ ok: true, ts: Date.now() })),
   auth: localAuthRouter,
   localAuth: localAuthRouter,
-  market: marketRouter,
-  trading: tradingRouter,
   admin: adminRouter,
   account: accountRouter,
-  social: socialRouter,
-  news: newsRouter,
   support: supportRouter,
 });
 

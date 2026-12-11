@@ -1,61 +1,47 @@
 # Axi Trading Platform
 
-A full-stack trading broker website clone built with React, TypeScript, tRPC, Drizzle ORM, Hono, and MySQL. Features a complete trading dashboard with real-time market data, multi-language support, admin panel, and more.
+Axi-branded marketing site with a working client account service: sign up, sign in, KYC review, deposits and withdrawals that an admin approves, plus a standalone admin console. React 19, Vite, Hono, tRPC 11, Drizzle ORM, MySQL/MariaDB.
 
-## Features
+## What is real
 
-### Landing Page
-- **Red Axi header** with logo, OPEN ACCOUNT button, Login button, language selector (20 languages)
-- **Since 2007 tagline** banner
-- **Hero section** with "220+ products" headline and carousel dots
-- **Stats bar**: $5 minimum deposit, 220+ products, 0.7 spreads, 30:1 leverage
-- **Platforms section** with red background and feature list
-- **Markets section** with pill-shaped category tabs (Forex, Crypto, Metals, Indices, Commodities) and live bid/ask table
-- **App Showcase** with animated phone mockup (auto-rotating slides)
-- **Axi Select** section with pathway progress, funded traders, Seed->Pro comparison table
-- **Features, Awards, Partnership, Reviews, Education, Help Center** sections
-- **Footer** with 6-column links and regulatory disclaimers
+- **Accounts.** Email and password only (bcrypt + JWT). No social login, no OAuth flow.
+- **KYC.** A client uploads identity details and a document. Status stays `pending` until an admin approves or rejects it. Only then does the dashboard read "KYC verified".
+- **Money.** Every new account starts at a zero balance. A deposit is `pending` and credits nothing until an admin approves it. Withdrawals need an approved KYC and enough balance, and are also admin-approved.
+- **Email.** One Resend sender for every event: welcome, sign-in, KYC received/approved/rejected, deposit requested/approved/rejected, withdrawal requested/approved/rejected, password reset, support message. Each attempt is written to `email_log` with its true status (`sent`, `failed`, `skipped`) and the provider id.
+- **Market quotes.** The public market pages read live feeds in the browser: CoinGecko for crypto, Frankfurter for FX, gold-api.com for metals, Twelve Data for shares and indices when `VITE_TWELVEDATA_KEY` is set. A quote with no feed stays empty; nothing is generated.
 
-### Trading Dashboard (`/trading`)
-- Live watchlist with 25+ instruments (real-time prices from live APIs)
-- SVG candlestick chart with timeframe selector
-- Order panel with buy/sell, volume control
-- Positions, pending orders, and trade history tabs
-- Account balance, equity, margin tracking
+## What is not in the app
 
-### Admin Dashboard (`/admin`)
-- Stats cards (users, accounts, positions, P&L)
-- Full user list with search, pagination, role management
-- All positions and trade history across all users
-- Protected by admin middleware
+There is no demo trading account, no simulated price tick, no mock economic calendar, no mock analysis, no fake copy-trading and no pre-approved KYC or deposit. Those endpoints and tables were removed on purpose.
 
-### Sign Up Flow (`/signup`)
-- 2-step: Country selection (30+ countries) -> Sign up form
-- Email/password fields with validation
-- Privacy and marketing consent checkboxes
-- Social login placeholders (Google, Apple, Facebook)
+## Environment
 
-### Login (`/login`)
-- Dual mode: Trader Login (OAuth + email/password) / Admin Login (hidden tab)
-- Admin: `Kaspertrading9@gmail.com` / `admin123`
+Copy `.env.example` to `.env` and fill it. The API needs:
 
-### Funds (`/funds`)
-- Deposit/Withdraw/History tabs
-- Payment methods: Crypto, Binance Pay, Google Pay, Skrill, Card
-- Account selection for withdrawal
+| Variable | Needed for |
+| --- | --- |
+| `DATABASE_URL` | MySQL/MariaDB connection |
+| `LOCAL_AUTH_SECRET` | Signing sessions (32+ random characters) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The admin login that `db:migrate-local` creates |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Real email delivery; without them sends log as `skipped` |
+| `APP_URL` | Links inside emails |
+| `CORS_ORIGIN` | Only if the API runs on another host; exact origins, never `*` |
 
-### Deposits & Withdrawals (`/deposits`)
-- Yellow hero banner
-- Deposits/Withdrawals tabbed table with payment methods
-- FAQ accordion
-- CTA buttons
+## Local run
 
-## Tech Stack
+```bash
+bash scripts/local-db.sh start     # MariaDB on 127.0.0.1:3306, data in .localdb/
+npm install
+npm run db:migrate-local
+npm run dev                        # Vite on :3000, /api served by the same server
+```
 
-| Layer | Technology |
-|-------|-----------|
-| Frontend | React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui |
-| Backend | Hono, tRPC 11.x, Drizzle ORM |
-| Database | MySQL |
-| Auth | OAuth 2.0 (Kimi) + Local email/password (bcrypt + JWT) |
-| Real-time Data | exchangerate-api.com (Forex), CoinGecko (Crypto) |
+`/api/trpc` is served by `@hono/vite-dev-server` in development and by the Vercel function in production.
+
+## Checks
+
+```bash
+npx tsc -p tsconfig.app.json --noEmit
+npx tsc -p tsconfig.server.json --noEmit
+npm run build
+```

@@ -9,13 +9,24 @@ import { getDb } from "./queries/connection";
 import { localUsers, passwordResets } from "@db/schema";
 import { sendEmail, templates, notifyAdmin, appUrl } from "./email-service";
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.LOCAL_AUTH_SECRET || process.env.JWT_SECRET || "axi-local-auth-secret-key-2024-change-me",
-);
+/**
+ * The session key must come from the environment. There is no built-in default:
+ * a known secret would let anyone sign a token for any user id.
+ */
+function secretKey() {
+  const secret = process.env.LOCAL_AUTH_SECRET || process.env.JWT_SECRET || "";
+  if (secret.length < 16) {
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "LOCAL_AUTH_SECRET is not set. Add a random value of at least 32 characters.",
+    });
+  }
+  return new TextEncoder().encode(secret);
+}
 
 export async function verifyLocalToken(token: string) {
   try {
-    const { payload } = await jwtVerify(token, JWT_SECRET, { clockTolerance: 60 });
+    const { payload } = await jwtVerify(token, secretKey(), { clockTolerance: 60 });
     return payload as { userId: number; email: string; role: string };
   } catch {
     return null;
@@ -26,7 +37,7 @@ async function signToken(user: { id: number; email: string; role: string }) {
   return new SignJWT({ userId: user.id, email: user.email, role: user.role })
     .setProtectedHeader({ alg: "HS256" })
     .setExpirationTime("30d")
-    .sign(JWT_SECRET);
+    .sign(secretKey());
 }
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -195,39 +206,5 @@ export const localAuthRouter = createRouter({
       await db.update(localUsers).set({ passwordHash: hash }).where(eq(localUsers.id, reset.userId));
       await db.update(passwordResets).set({ usedAt: new Date() }).where(eq(passwordResets.id, reset.id));
       return { success: true, message: "Password updated. You can log in now." };
-    }),
-
-  // ── OAuth callback (kept for the configured providers) ─
-  oauthCallback: publicQuery
-    .input(
-      z.object({
-        provider: z.enum(["google", "apple", "facebook"]),
-        token: z.string(),
-        email: z.string().email(),
-        name: z.string().optional(),
-        avatar: z.string().optional(),
-      }),
-    )
-    .mutation(async ({ input }) => {
-      const db = getDb();
-      const email = input.email.trim().toLowerCase();
-      let rows = await db.select().from(localUsers).where(eq(localUsers.email, email));
-      if (!rows[0]) {
-        const hash = await bcrypt.hash(randomBytes(24).toString("hex"), 12);
-        await db.insert(localUsers).values({
-          email,
-          passwordHash: hash,
-          name: input.name || email.split("@")[0],
-          role: "user",
-        });
-        rows = await db.select().from(localUsers).where(eq(localUsers.email, email));
-      }
-      const user = rows[0];
-      if (!user.isActive) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "This account is suspended." });
-      }
-      await db.update(localUsers).set({ lastSignInAt: new Date() }).where(eq(localUsers.id, user.id));
-      const token = await signToken({ id: user.id, email: user.email, role: user.role });
-      return { token, user: { id: user.id, email: user.email, name: user.name, role: user.role } };
     }),
 });

@@ -7,15 +7,27 @@ import { createContext } from "./_lib/context";
 
 export const app = new Hono().basePath("/api");
 
-// CORS
-app.use(cors({
-  origin: process.env.CORS_ORIGIN || "*",
-  allowMethods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-  allowHeaders: ["Content-Type", "Authorization", "x-local-auth-token", "X-Requested-With"],
-  credentials: true,
-}));
+/**
+ * Cross-origin access is closed by default: the site and the API share an
+ * origin. CORS_ORIGIN takes a comma-separated list of exact origins for a
+ * split deployment. A wildcard is never used, so a foreign page cannot read
+ * account responses.
+ */
+const allowedOrigins = (process.env.CORS_ORIGIN || "")
+  .split(",")
+  .map((value) => value.trim())
+  .filter(Boolean);
 
-app.use(bodyLimit({ maxSize: 50 * 1024 * 1024 }));
+app.use(
+  cors({
+    origin: (origin) => (origin && allowedOrigins.includes(origin) ? origin : ""),
+    allowMethods: ["GET", "POST", "OPTIONS"],
+    allowHeaders: ["Content-Type", "x-local-auth-token"],
+    maxAge: 600,
+  }),
+);
+
+app.use(bodyLimit({ maxSize: 12 * 1024 * 1024 }));
 
 // tRPC handler
 app.use("/trpc/*", async (c) => {

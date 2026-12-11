@@ -6,7 +6,6 @@
 - [ ] Replace `G-XXXXXXXXXX` with real Google Analytics 4 ID in `.env`
 - [ ] Replace `xxxxxxxxxx` with real Microsoft Clarity ID in `.env`
 - [ ] Add Google Search Console verification code to `public/google-site-verification.html`
-- [ ] Add Bing Webmaster verification code to `public/BingSiteAuth.xml`
 - [ ] Upload real OG image to `public/og-image.jpg` (1200x630)
 - [ ] Upload real favicon to `public/favicon.ico`
 - [ ] Update `siteConfig` in `src/lib/seo.ts` with real URLs and social handles
@@ -41,10 +40,9 @@
    - Submit sitemap
 
 ### Database
-- [ ] Set up MySQL database (PlanetScale recommended for Vercel)
-- [ ] Run migrations: `npx drizzle-kit migrate`
-- [ ] Seed instruments: `npx tsx db/seed.ts`
-- [ ] Create admin user
+- [ ] Set up a MySQL/MariaDB database and set `DATABASE_URL`
+- [ ] Run `npm run db:migrate-local` (creates the tables and the admin login from `ADMIN_EMAIL` and `ADMIN_PASSWORD`)
+- [ ] Set `LOCAL_AUTH_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM` and `APP_URL`
 
 ### Environment Variables
 ```env
@@ -78,27 +76,20 @@ VITE_BASE_URL=https://your-domain.com
    - Test structured data with Google Rich Results Test
    - Submit sitemap to Search Console
 
-## Pages Included (50+)
+## Pages Included
 
 ### Public Pages
 - Home, Markets (Forex, Crypto, Commodities, Indices, Shares)
-- Platforms (MT4, MT5, WebTrader)
-- Trading Tools, Learn, Partnerships, Company
-- Blog, Help Center, Contact
-- Open Account, Login, Register
+- Platforms, Trading Tools, Learn, Partnerships, Company
+- Help Center, Contact, Open Account, Login
 
 ### Legal Pages
 - Privacy Policy, Terms of Service, Risk Disclosure
 - Cookie Policy, AML Policy, GDPR Compliance
 
-### Trading Pages
-- Dashboard, Trading Dashboard, Admin Dashboard
-- Funds (Deposit, Withdraw, Transfer)
-- Settings, Axi Select (Leaderboard)
-
-### Support Pages
-- Help Center, FAQ, Contact Form
-- Live Chat integration
+### Account
+- Client dashboard (KYC and funding, admin-approved)
+- `/admin` console, served outside the public layout
 
 ## SEO Features
 - ✅ Schema.org structured data (Organization, Breadcrumb, FAQ, Article)

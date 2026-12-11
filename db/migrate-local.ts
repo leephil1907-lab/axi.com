@@ -45,6 +45,65 @@ async function main() {
     INDEX idx_account_user (userId)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
 
+  // Catalogue and trade tables. The admin console reads them; no row is
+  // inserted here, so the Trades tab stays empty until real trading exists.
+  await db.execute(sql`CREATE TABLE IF NOT EXISTS instruments (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    symbol VARCHAR(50) NOT NULL UNIQUE,
+    name VARCHAR(255) NOT NULL,
+    category ENUM('forex','crypto','metals','indices','commodities','shares','etfs') NOT NULL,
+    baseAsset VARCHAR(50) NOT NULL,
+    quoteAsset VARCHAR(50) NOT NULL,
+    pipSize DECIMAL(18,8) NOT NULL DEFAULT 0.0001,
+    lotSize DECIMAL(18,8) NOT NULL DEFAULT 100000,
+    minLot DECIMAL(18,8) NOT NULL DEFAULT 0.01,
+    maxLot DECIMAL(18,8) NOT NULL DEFAULT 100,
+    leverageMax INT NOT NULL DEFAULT 100,
+    isActive TINYINT(1) NOT NULL DEFAULT 1,
+    createdAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+
+  await db.execute(sql`CREATE TABLE IF NOT EXISTS positions (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    userId BIGINT UNSIGNED NOT NULL,
+    accountId BIGINT UNSIGNED NOT NULL,
+    instrumentId BIGINT UNSIGNED NOT NULL,
+    direction ENUM('buy','sell') NOT NULL,
+    volume DECIMAL(18,8) NOT NULL,
+    openPrice DECIMAL(18,8) NOT NULL,
+    currentPrice DECIMAL(18,8) NOT NULL,
+    stopLoss DECIMAL(18,8),
+    takeProfit DECIMAL(18,8),
+    commission DECIMAL(18,8) NOT NULL DEFAULT 0,
+    swap DECIMAL(18,8) NOT NULL DEFAULT 0,
+    realizedPnl DECIMAL(18,8) NOT NULL DEFAULT 0,
+    status ENUM('open','closed','liquidated') NOT NULL DEFAULT 'open',
+    openedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    closedAt TIMESTAMP NULL,
+    INDEX idx_pos_user (userId),
+    INDEX idx_pos_status (status)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+
+  await db.execute(sql`CREATE TABLE IF NOT EXISTS trade_history (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    userId BIGINT UNSIGNED NOT NULL,
+    accountId BIGINT UNSIGNED NOT NULL,
+    instrumentId BIGINT UNSIGNED NOT NULL,
+    positionId BIGINT UNSIGNED,
+    direction ENUM('buy','sell') NOT NULL,
+    volume DECIMAL(18,8) NOT NULL,
+    openPrice DECIMAL(18,8) NOT NULL,
+    closePrice DECIMAL(18,8) NOT NULL,
+    grossPnl DECIMAL(18,8) NOT NULL,
+    commission DECIMAL(18,8) NOT NULL DEFAULT 0,
+    swap DECIMAL(18,8) NOT NULL DEFAULT 0,
+    netPnl DECIMAL(18,8) NOT NULL,
+    duration INT,
+    closedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_th_user (userId),
+    INDEX idx_th_closed (closedAt)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+
   await db.execute(sql`CREATE TABLE IF NOT EXISTS transactions (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     userId BIGINT UNSIGNED NOT NULL,

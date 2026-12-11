@@ -20,8 +20,9 @@ export const env = {
   appId: optional("APP_ID"),
   appSecret: optional("APP_SECRET"),
 
-  // Admin settings
-  adminEmail: optional("ADMIN_EMAIL") || "Kaspertrading9@gmail.com",
+  // Admin settings. Never invent a fallback address: an empty value must stay
+  // empty, or mail would go to a stranger.
+  adminEmail: optional("ADMIN_EMAIL"),
   ownerUnionId: optional("OWNER_UNION_ID"),
 
   // Notifications
@@ -34,6 +35,10 @@ export const env = {
   // Override only for local tests. Leave it unset to use the real Resend API.
   resendApiUrl: optional("RESEND_API_URL") || "https://api.resend.com/emails",
   emailFrom: optional("EMAIL_FROM") || "Axi <no-reply@axi.com>",
+
+  // Session signing. A missing secret is fatal: a default value would let
+  // anyone mint a session for any account.
+  localAuthSecret: optional("LOCAL_AUTH_SECRET"),
 
   // Runtime
   isProduction: process.env.NODE_ENV === "production",
